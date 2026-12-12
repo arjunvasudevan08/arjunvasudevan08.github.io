@@ -17,9 +17,10 @@ Create a production build with `npm run build`; preview it with `npm run preview
 
 - Arjun's supplied portrait is at `public/assets/profile.jpg`; replace it there to use a different image.
 - Add a resume PDF at `public/assets/resume.pdf`, then set the resume path in `src/data/portfolioData.js`.
-- Add the real GitHub, LinkedIn, and email details to the `profile.links` object in `src/data/portfolioData.js`. These links are intentionally unconfigured rather than pointing to invented accounts.
+- GitHub, LinkedIn, and email links are configured in the `profile.links` object in `src/data/portfolioData.js`.
+- Certificate images are stored in `public/assets/certificates`; each certification's `images` list controls the images shown in its viewer.
 - The contact form currently validates in the browser only. It does not send or store messages; connect a delivery service before using it for real inquiries.
-- Projects, skills, and certifications are maintained in `src/data/portfolioData.js`. The drone project notes distinguish proposed features from implemented work and current test status.
+- Projects, their detailed-view sections, skills, and certifications are maintained in `src/data/portfolioData.js`. The drone project notes distinguish proposed features from implemented work and current test status.
 
 ## Stack
 

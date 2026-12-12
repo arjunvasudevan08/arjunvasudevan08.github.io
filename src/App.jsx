@@ -1,11 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowDownRight,
   ArrowRight,
   ArrowUpRight,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Cpu,
+  ExternalLink,
+  Eye,
   Github,
   Linkedin,
   Mail,
@@ -210,7 +214,7 @@ function ProjectIcon({ name }) {
   );
 }
 
-function Projects() {
+function Projects({ onOpenDetails }) {
   return (
     <section className="section projects-section" id="projects">
       <div className="container">
@@ -231,6 +235,9 @@ function Projects() {
                   </ul>
                   {project.caveat && <p className="project-caveat"><strong>Scope note</strong>{project.caveat}</p>}
                   <div className="project-stack">{project.stack.map((item) => <span key={item}>{item}</span>)}</div>
+                  <button className="button button-quiet project-details-button" type="button" onClick={() => onOpenDetails(project)}>
+                    View project details <ArrowUpRight size={14} aria-hidden="true" />
+                  </button>
                 </div>
               </div>
             </article>
@@ -260,7 +267,7 @@ function Skills() {
   );
 }
 
-function Certifications() {
+function Certifications({ onOpenCertificate }) {
   return (
     <section className="section cert-section" id="certifications">
       <div className="container">
@@ -272,13 +279,107 @@ function Certifications() {
               <span className={`cert-mark tone-${cert.tone}`}>{cert.mark}</span>
               <div className="cert-name"><h3>{cert.name}</h3><p>{cert.issuer}{cert.id && <span> · ID {cert.id}</span>}</p></div>
               <time>{cert.date}</time>
-              <span className="cert-arrow" aria-hidden="true" />
+              <button
+                className="certificate-open"
+                type="button"
+                onClick={() => onOpenCertificate(cert)}
+                aria-label={`View ${cert.name} certificate`}
+              >
+                <Eye size={14} aria-hidden="true" />
+                <span>Open</span>
+              </button>
             </article>
           ))}
         </div>
         <p className="cert-note">Dates and certificate IDs shown as supplied. Certificate verification links have not been provided.</p>
       </div>
     </section>
+  );
+}
+
+function PortfolioDialog({ dialog, imageIndex, onImageChange, onClose }) {
+  if (!dialog) return null;
+
+  const { item } = dialog;
+  const isCertificate = dialog.type === "certificate";
+  const activeImage = isCertificate ? item.images[imageIndex] : null;
+
+  return (
+    <div className="dialog-backdrop" onMouseDown={(event) => {
+      if (event.target === event.currentTarget) onClose();
+    }}>
+      <section
+        className={`detail-dialog ${isCertificate ? "certificate-dialog" : "project-dialog"}`}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="detail-dialog-title"
+      >
+        <div className="detail-dialog-heading">
+          <div>
+            <p className="eyebrow"><span>{isCertificate ? "CERTIFICATE" : `PROJECT / ${item.number}`}</span> / DETAILS</p>
+            <h2 id="detail-dialog-title">{item.name || item.title}</h2>
+            <p className="detail-dialog-subtitle">
+              {isCertificate ? `${item.issuer} · ${item.date}` : item.subtitle}
+            </p>
+          </div>
+          <button className="dialog-close" type="button" onClick={onClose} aria-label="Close details" autoFocus>
+            <X size={19} aria-hidden="true" />
+          </button>
+        </div>
+
+        {isCertificate ? (
+          <>
+            <div className="certificate-preview">
+              <img src={activeImage.src} alt={activeImage.label} />
+            </div>
+            <div className="detail-dialog-footer">
+              {item.images.length > 1 ? (
+                <div className="certificate-pagination">
+                  <button
+                    className="icon-button"
+                    type="button"
+                    onClick={() => onImageChange((imageIndex - 1 + item.images.length) % item.images.length)}
+                    aria-label="Previous certificate"
+                  >
+                    <ChevronLeft size={17} aria-hidden="true" />
+                  </button>
+                  <span>{imageIndex + 1} / {item.images.length} · {activeImage.label}</span>
+                  <button
+                    className="icon-button"
+                    type="button"
+                    onClick={() => onImageChange((imageIndex + 1) % item.images.length)}
+                    aria-label="Next certificate"
+                  >
+                    <ChevronRight size={17} aria-hidden="true" />
+                  </button>
+                </div>
+              ) : <span className="dialog-footnote">Certificate supplied by {item.issuer}</span>}
+              <a className="button button-quiet" href={activeImage.src} target="_blank" rel="noreferrer">
+                Open full size <ExternalLink size={14} aria-hidden="true" />
+              </a>
+            </div>
+          </>
+        ) : (
+          <div className="project-detail-content">
+            <p className="project-detail-intro">{item.description}</p>
+            <div className="project-detail-grid">
+              {item.detailSections.map((section) => (
+                <section className="project-detail-section" key={section.title}>
+                  <h3>{section.title}</h3>
+                  <ul>
+                    {section.items.map((detail) => <li key={detail}>{detail}</li>)}
+                  </ul>
+                </section>
+              ))}
+            </div>
+            {item.caveat && <p className="project-caveat"><strong>Important scope note</strong>{item.caveat}</p>}
+            <div className="project-stack project-detail-stack">
+              {item.stack.map((technology) => <span key={technology}>{technology}</span>)}
+            </div>
+          </div>
+        )}
+      </section>
+    </div>
   );
 }
 
@@ -338,6 +439,9 @@ function Footer() {
 }
 
 export default function App() {
+  const [dialog, setDialog] = useState(null);
+  const [certificateIndex, setCertificateIndex] = useState(0);
+  const dialogTriggerRef = useRef(null);
   const [theme, setTheme] = useState(() => {
     try {
       return localStorage.getItem("portfolio-theme") || "dark";
@@ -355,6 +459,36 @@ export default function App() {
     }
   }, [theme]);
 
+  useEffect(() => {
+    if (!dialog) return undefined;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    function handleKeyDown(event) {
+      if (event.key === "Escape") {
+        setDialog(null);
+        dialogTriggerRef.current?.focus();
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [dialog]);
+
+  function openDialog(nextDialog) {
+    dialogTriggerRef.current = document.activeElement;
+    setCertificateIndex(0);
+    setDialog(nextDialog);
+  }
+
+  function closeDialog() {
+    setDialog(null);
+    dialogTriggerRef.current?.focus();
+  }
+
   return (
     <div className="app-shell">
       <a className="skip-link" href="#main-content">Skip to content</a>
@@ -362,12 +496,18 @@ export default function App() {
       <main id="main-content">
         <Hero />
         <About />
-        <Projects />
+        <Projects onOpenDetails={(project) => openDialog({ type: "project", item: project })} />
         <Skills />
-        <Certifications />
+        <Certifications onOpenCertificate={(certificate) => openDialog({ type: "certificate", item: certificate })} />
         <Contact />
       </main>
       <Footer />
+      <PortfolioDialog
+        dialog={dialog}
+        imageIndex={certificateIndex}
+        onImageChange={setCertificateIndex}
+        onClose={closeDialog}
+      />
     </div>
   );
 }
