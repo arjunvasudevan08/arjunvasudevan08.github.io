@@ -20,7 +20,7 @@ export const projects = [
     subtitle: "1U CubeSat demonstrator",
     description:
       "A bench-scale demonstrator exploring electrodynamic tether (EDT) and micro-ionic thrust concepts for active debris mitigation.",
-    status: "BENCH DEMONSTRATOR",
+    status: "BENCH PROTOTYPE · DEVELOPMENT",
     accent: "ice",
     icon: "orbit",
     highlights: [
@@ -31,25 +31,46 @@ export const projects = [
     ],
     detailSections: [
       {
-        title: "System overview",
+        title: "Problem and design goal",
         items: [
-          "A 1U-scale, 10 × 10 × 10 cm printed chassis for a ground-based CubeSat demonstrator.",
-          "Explores electrodynamic tether (EDT) and micro-ionic thrust concepts for active debris mitigation.",
+          "A student-scale response to the growing population of inactive satellites and spent rocket stages in low Earth orbit.",
+          "Explores propellantless electrodynamic-tether (EDT) drag alongside a micro-ionic-thruster concept in a compact 1U ground demonstrator.",
+          "The aim is to investigate deployment mechanics, sensing, control, and telemetry on a lab bench before any flight integration.",
         ],
       },
       {
-        title: "Hardware and telemetry",
+        title: "1U system architecture",
         items: [
-          "NEMA 17 stepper motor driven by an A4988 module, with an AWG 36 tether.",
-          "An isolated high-voltage boost stage uses a PC817 optocoupler.",
-          "ESP32 Wi-Fi telemetry reports load-cell measurements from an HX711.",
+          "A 3D-printed 10 × 10 × 10 cm frame packages the ESP32, deployment mechanism, power electronics, sensing, and thruster mock-up.",
+          "A NEMA 17 stepper motor and A4988 driver operate a spool carrying fine AWG 36 enameled-copper wire.",
+          "The EDT study uses the Lorentz-force relationship F = I × L × B as its physical basis; the bench setup is a ground simulation, not an orbital test.",
+          "The concept includes a micro-ionic thruster mock-up to explore how an active propulsion element could complement the tether system.",
         ],
       },
       {
-        title: "Bench demonstration",
+        title: "Control, sensing, and telemetry",
         items: [
-          "A safe, lab-scale Lorentz-drag simulation is used to explore tether behavior.",
-          "The project is a bench demonstrator, not a flight-qualified or deployed spacecraft.",
+          "An ESP32 is intended to coordinate stepper control, sensor readout, and wireless commands from a Wi-Fi dashboard.",
+          "A load cell and HX711 amplifier provide a way to observe small force changes during bench experiments.",
+          "A PC817 optocoupler separates control signals from the high-voltage boost stage to reduce electrical-noise coupling into the controller.",
+          "The proposed supply options include a 7.4 V 2S battery or a current-limited laboratory supply; supply sag is one of the recorded design concerns.",
+        ],
+      },
+      {
+        title: "Validation approach and engineering lessons",
+        items: [
+          "The design-thinking work prioritizes controlled spool deployment and retraction, then checks sensing and ESP32 telemetry as separate test steps.",
+          "Bench-trial notes identify AWG 36 wire snapping or jamming, high-voltage noise resetting the ESP32, and battery-voltage sag as practical issues encountered.",
+          "The force signal is expected to be small in a laboratory setup, so load-cell sensitivity and repeatable measurements are key validation challenges.",
+          "The 1U volume limit requires careful placement of the motor spool, controller, driver, isolation stage, and thruster mock-up.",
+        ],
+      },
+      {
+        title: "Scope and current status",
+        items: [
+          "This is a ground-based educational demonstrator for exploring mechanisms and instrumentation; it has not demonstrated debris removal or propulsion in orbit.",
+          "The reviewed references include the TSS-1R tether experiment, E.T.PACK, and the DESCENT CubeSat mission; their orbital results are background research, not results from this prototype.",
+          "Reliable full-length deployment, repeatable force measurements, and end-to-end EMI-safe operation should be treated as validation goals, not assumed outcomes.",
         ],
       },
     ],
@@ -72,28 +93,55 @@ export const projects = [
       "AES-128-GCM and monotonic-counter replay protection are planned, not implemented",
     ],
     caveat:
-      "Displayed coordinates are simulated. Live GPS and radio packet reception remain under testing; spoof detection, AES-GCM, and replay protection are proposed capabilities, not implemented features.",
+      "Displayed coordinates are simulated, and live GPS/radio reception remain under testing. Haversine spoof detection, AES-128-GCM, and replay protection are proposed only; none is implemented in this prototype.",
     detailSections: [
       {
-        title: "Hardware concept",
+        title: "Project goal and topology",
         items: [
-          "Two ESP32 DevKit V1 boards form the proposed transmit and receive nodes.",
-          "The radio link uses NRF24L01+ PA/LNA modules; the display node also includes a NEO-6M GPS module and SSD1306 OLED.",
+          "Two ESP32 DevKit V1 boards form separate telemetry transmit and receive nodes, linked with NRF24L01+ PA/LNA radio modules.",
+          "The receiver-side prototype combines a NEO-6M GPS module with an SSD1306 128 × 64 OLED to display position information.",
+          "The project explores how a future drone telemetry link could identify suspicious position updates and protect messages from tampering or replay.",
+        ],
+      },
+      {
+        title: "Wiring and interfaces",
+        items: [
+          "NEO-6M GPS connects to ESP32 UART2 at 9600 baud: GPS TX to GPIO 16 and GPS RX to GPIO 17.",
+          "NRF24L01+ uses SPI: CE GPIO 4, CSN GPIO 5, SCK GPIO 18, MISO GPIO 19, and MOSI GPIO 23.",
+          "The OLED uses I²C with SDA GPIO 21, SCL GPIO 22, and the report's 0x3C device address.",
+          "These details follow the report's tested sketch wiring. Earlier presentation material lists a different CE pin and a button input; do not combine that alternate pin map with this one.",
+        ],
+      },
+      {
+        title: "Radio link configuration",
+        items: [
+          "The documented NRF24L01+ link uses the 2.4 GHz band, channel 76, and a 250 kbps data rate.",
+          "The sketch configuration specifies the five-byte address DRONE, 16-bit CRC, automatic acknowledgements/retries, and the radio's 32-byte maximum payload.",
+          "PA/LNA modules need a stable, regulated 3.3 V supply; the report recommends placing a 10–100 µF capacitor close to the radio module.",
+        ],
+      },
+      {
+        title: "Current prototype and test status",
+        items: [
+          "The OLED display is working and the NRF24L01+ modules initialize in the current prototype.",
+          "Coordinates currently shown are simulated as small offsets near Chennai Institute of Technology in Kundrathur, approximately once per second; they are not GPS fixes.",
+          "Live NEO-6M reception and end-to-end NRF24L01+ packet reception remain under testing, so live telemetry delivery has not been demonstrated.",
         ],
       },
       {
         title: "Planned protection layers",
         items: [
-          "Haversine-based position plausibility checks are proposed for spotting implausible coordinate changes.",
-          "AES-128-GCM authenticated encryption and monotonic-counter replay protection are planned, not implemented.",
+          "A Haversine-based plausibility check is proposed to flag implausible position changes; this spoof-detection logic is not implemented.",
+          "AES-128-GCM authenticated encryption and monotonic-counter replay protection are planned work, not capabilities of the current demo.",
+          "The report does not establish a measured radio range, delivery rate, latency, or security-test result.",
         ],
       },
       {
-        title: "Current test status",
+        title: "Integration notes and limits",
         items: [
-          "Coordinates shown on the display are simulated.",
-          "Live GPS operation and radio packet reception remain under testing.",
-          "Spoof detection, encryption, and replay protection are concepts for future implementation.",
+          "The radio's 32-byte payload limit constrains how telemetry messages can be framed.",
+          "Separate power and signal-integrity checks matter: the PA/LNA radio needs a stable 3.3 V rail and local decoupling.",
+          "This is an educational prototype, not a certified or production-ready drone security system; planned protections require implementation and testing before any security claims.",
         ],
       },
     ],
@@ -170,14 +218,14 @@ export const certifications = [
     ],
   },
   {
-    name: "Free Embedded Systems Course",
+    name: "Embedded Systems Course",
     issuer: "Simplilearn",
     date: "28 Jun 2026",
     id: "10404046",
     mark: "SL",
     tone: "pink",
     images: [
-      { src: "/assets/certificates/embedded-systems.jpg", label: "Free Embedded Systems Course certificate" },
+      { src: "/assets/certificates/embedded-systems.jpg", label: "Embedded Systems Course certificate" },
     ],
   },
   {
